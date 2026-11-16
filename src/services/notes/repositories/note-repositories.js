@@ -2,7 +2,9 @@ import { nanoid } from 'nanoid';
 import { Pool } from 'pg';
 class NoteRepositories {
   constructor() {
-    this.pool = new Pool();
+    this.pool = new Pool({
+      ssl: process.env.PGHOST !== 'localhost' ? { rejectUnauthorized: false } : false,
+    });
   }
 
   async createNote({ title, body, tags }) {
@@ -56,7 +58,7 @@ class NoteRepositories {
     };
 
     const result = await this.pool.query(query);
-    return result.rows[0].id;
+    return result.rows[0];
   }
 }
 
