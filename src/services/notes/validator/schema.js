@@ -6,6 +6,12 @@ export const notePayloadSchema = Joi.object({
   tags: Joi.array().items(Joi.string()).required(),
 });
 
+export const noteUpdatePayloadSchema = Joi.object({
+  title: Joi.string().required().max(50),
+  body: Joi.string().required(),
+  tags: Joi.array().items(Joi.string()).required(),
+});
+
 export const noteQuerySchema = Joi.object({
-  title: Joi.string().empty(),
+  title: Joi.alternatives().try(Joi.string().empty(''), Joi.array().items(Joi.string())),
 });
