@@ -28,47 +28,56 @@ export const getNotes = async (req, res) => {
 };
 
 export const getNoteById = async (req, res, next) => {
-  const { id } = req.params;
-  const { id: owner } = req.user;
+  try {
+    const { id } = req.params;
+    const { id: owner } = req.user;
 
-  const note = await NoteRepositories.getNoteById(id);
-  if (!note) {
-    return next(new NotFoundError('Catatan tidak ditemukan'));
+    const note = await NoteRepositories.getNoteById(id);
+
+    if (!note) {
+      return next(new NotFoundError('Catatan tidak ditemukan'));
+    }
+
+    const isOwner = await NoteRepositories.verifyNoteAccess(id, owner);
+
+    if (!isOwner) {
+      return next(new AuthorizationError('Anda tidak berhak mengakses resource ini'));
+    }
+
+    return response(res, 200, 'Catatan sukses ditampilkan', { note });
+  } catch (error) {
+    return next(error);
   }
-
-  const isOwner = await NoteRepositories.verifyNoteOwner(id, owner);
-  if (!isOwner) {
-    return next(new AuthorizationError('Anda tidak berhak mengakses resource ini'));
-  }
-
-  return response(res, 200, 'Catatan sukses ditampilkan', { note });
 };
 
 export const editNoteById = async (req, res, next) => {
   const { id } = req.params;
-  const { title, body, tags } = req.validated;
+  const {
+    title,
+    body,
+    tags
+  } = req.validated;
+
   const { id: owner } = req.user;
 
-  const existingNote = await NoteRepositories.getNoteById(id);
-
-  if (!existingNote) {
-    return next(new NotFoundError('Catatan tidak ditemukan'));
-  }
-
-  const isOwner = await NoteRepositories.verifyNoteOwner(id, owner);
+  const isOwner = await NoteRepositories.verifyNoteAccess(id, owner);
 
   if (!isOwner) {
     return next(new AuthorizationError('Anda tidak berhak mengakses resource ini'));
   }
 
-  await NoteRepositories.editNote({
+  const note = await NoteRepositories.editNote({
     id,
     title,
     body,
     tags
   });
 
-  return response(res, 200, 'Catatan berhasil diperbarui');
+  if (!note) {
+    return next(new NotFoundError('Catatan tidak ditemukan'));
+  }
+
+  return response(res, 200, 'Catatan berhasil diperbarui', note);
 };
 
 export const deleteNoteById = async (req, res, next) => {
